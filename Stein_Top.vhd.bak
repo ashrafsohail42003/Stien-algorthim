@@ -1,0 +1,71 @@
+
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL;
+use IEEE.NUMERIC_STD.ALL;
+
+entity Stein_Top is
+    Port (
+        clk     : in  std_logic;
+        reset   : in  std_logic;
+        start   : in  std_logic;
+        A_in    : in  unsigned(15 downto 0);
+        B_in    : in  unsigned(15 downto 0);
+        result  : out unsigned(15 downto 0);
+        done    : out std_logic
+    );
+end Stein_Top;
+
+architecture Behavioral of Stein_Top is
+    signal load_inputs  : std_logic;
+    signal shift_A      : std_logic;
+    signal shift_B      : std_logic;
+    signal shift_both   : std_logic;
+    signal inc_k        : std_logic;
+    signal do_swap      : std_logic;
+    signal do_sub       : std_logic;
+    signal load_result  : std_logic;
+    signal A_zero, B_zero, A_even, B_even, A_lt_B : std_logic;
+begin
+    DP: entity work.Stein_Datapath
+        port map(
+            clk          => clk,
+            reset        => reset,
+            A_in         => A_in,
+            B_in         => B_in,
+            load_inputs  => load_inputs,
+            shift_A      => shift_A,
+            shift_B      => shift_B,
+            shift_both   => shift_both,
+            inc_k        => inc_k,
+            do_swap      => do_swap,
+            do_sub       => do_sub,
+            load_result  => load_result,
+            A_zero       => A_zero,
+            B_zero       => B_zero,
+            A_even       => A_even,
+            B_even       => B_even,
+            A_lt_B       => A_lt_B,
+            result       => result
+        );
+
+    CTRL: entity work.Stein_Controller
+        port map(
+            clk          => clk,
+            reset        => reset,
+            start        => start,
+            A_zero       => A_zero,
+            B_zero       => B_zero,
+            A_even       => A_even,
+            B_even       => B_even,
+            A_lt_B       => A_lt_B,
+            load_inputs  => load_inputs,
+            shift_A      => shift_A,
+            shift_B      => shift_B,
+            shift_both   => shift_both,
+            inc_k        => inc_k,
+            do_swap      => do_swap,
+            do_sub       => do_sub,
+            load_result  => load_result,
+            done         => done
+        );
+end Behavioral;

@@ -1,0 +1,69 @@
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL;
+
+entity Stein_Controller is
+    Port (
+        clk          : in  std_logic;
+        reset        : in  std_logic;
+        start        : in  std_logic;
+        A_zero       : in  std_logic;
+        B_zero       : in  std_logic;
+        A_even       : in  std_logic;
+        B_even       : in  std_logic;
+        A_lt_B       : in  std_logic;
+        load_inputs  : out std_logic;
+        shift_A      : out std_logic;
+        shift_B      : out std_logic;
+        shift_both   : out std_logic;
+        inc_k        : out std_logic;
+        do_swap      : out std_logic;
+        do_sub       : out std_logic;
+        load_result  : out std_logic;
+        done         : out std_logic
+    );
+end Stein_Controller;
+
+architecture Behavioral of Stein_Controller is
+    type state_type is (S_IDLE, S_LOAD, S_CHECK_ZERO, S_CHECK_EVEN, S_SHIFT_BOTH, S_SHIFT_A, S_SHIFT_B, S_COMPARE, S_SWAP, S_SUB, S_DONE);
+    signal current_state, next_state : state_type;
+begin
+    process(clk)
+    begin
+        if rising_edge(clk) then
+            if reset = '1' then current_state <= S_IDLE;
+            else current_state <= next_state;
+            end if;
+        end if;
+    end process;
+
+    process(current_state, start, A_zero, B_zero, A_even, B_even, A_lt_B)
+    begin
+        load_inputs <= '0'; shift_A <= '0'; shift_B <= '0'; shift_both <= '0';
+        inc_k <= '0'; do_swap <= '0'; do_sub <= '0'; load_result <= '0';
+        done <= '0'; next_state <= current_state;
+
+        case current_state is
+            when S_IDLE => if start = '1' then next_state <= S_LOAD; end if;
+            when S_LOAD => load_inputs <= '1'; next_state <= S_CHECK_ZERO;
+            when S_CHECK_ZERO =>
+                if A_zero = '1' or B_zero = '1' then next_state <= S_DONE;
+                else next_state <= S_CHECK_EVEN; end if;
+            when S_CHECK_EVEN =>
+                if A_even = '1' and B_even = '1' then next_state <= S_SHIFT_BOTH;
+                else iF A_even = '1' then next_state <= S_SHIFT_A;
+                elsif B_even = '1' then next_state <= S_SHIFT_B;
+                else next_state <= S_COMPARE; end if;
+            when S_SHIFT_BOTH => shift_both <= '1'; inc_k <= '1'; next_state <= S_CHECK_ZERO;
+            when S_SHIFT_A => shift_A <= '1'; next_state <= S_CHECK_ZERO;
+            when S_SHIFT_B => shift_B <= '1'; next_state <= S_CHECK_ZERO;
+            when S_COMPARE =>
+                if A_lt_B = '1' then next_state <= S_SWAP;
+                else next_state <= S_SUB; end if;
+            when S_SWAP => do_swap <= '1'; next_state <= S_SUB;
+            when S_SUB => do_sub <= '1'; next_state <= S_CHECK_ZERO;
+            when S_DONE =>
+                done <= '1'; load_result <= '1';
+                if start = '0' then next_state <= S_IDLE; end if;
+        end case;
+    end process;
+end Behavioral;

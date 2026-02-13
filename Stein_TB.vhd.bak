@@ -1,0 +1,73 @@
+
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL;
+use IEEE.NUMERIC_STD.ALL;
+
+entity Stein_TB is
+end Stein_TB;
+
+architecture Behavioral of Stein_TB is
+    constant clk_period : time := 10 ns;
+
+    signal clk     : std_logic := '0';
+    signal reset   : std_logic := '0';
+    signal start   : std_logic := '0';
+    signal A_in    : unsigned(15 downto 0) := (others => '0');
+    signal B_in    : unsigned(15 downto 0) := (others => '0');
+    signal result  : unsigned(15 downto 0);
+    signal done    : std_logic;
+
+begin
+
+    DUT: entity work.Stein_Top
+        port map(
+            clk     => clk,
+            reset   => reset,
+            start   => start,
+            A_in    => A_in,
+            B_in    => B_in,
+            result  => result,
+            done    => done
+        );
+
+    clk_process : process
+    begin
+        while true loop
+            clk <= '0';
+            wait for clk_period/2;
+            clk <= '1';
+            wait for clk_period/2;
+        end loop;
+    end process;
+
+    stim_proc : process
+    begin
+        A_in <= (others => '0');
+        B_in <= (others => '0');
+        start <= '0';
+        reset <= '1';
+        wait for clk_period * 3;
+        reset <= '0';
+        wait for clk_period * 2;
+
+        A_in <= to_unsigned(270, 16);
+        B_in <= to_unsigned(192, 16);
+        wait for clk_period; 
+
+        start <= '1';
+        wait for clk_period; 
+        start <= '0';
+
+        wait until done = '1';
+        wait for clk_period; 
+
+        if result = to_unsigned(6, 16) then
+            report "TEST PASSED: GCD(270, 192) = 6" severity note;
+        else
+            report "TEST FAILED: Expected 6, but got " & integer'image(to_integer(result)) severity error;
+        end if;
+
+        wait;
+    end process;
+
+end Behavioral;
